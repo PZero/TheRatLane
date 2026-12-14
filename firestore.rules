@@ -1,0 +1,86 @@
+rules_version = '2';
+// The Rat Lane security rules.
+// - Only the admin can approve people and create races.
+// - Only approved rats can see the race.
+// - Weight data lives in races/{race}/private/{uid}: readable ONLY by its owner and the admin.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'fnicora@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function userDoc() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function approved() {
+      return isAdmin() || (signedIn() && exists(userDoc()) && get(userDoc()).data.status == 'approved');
+    }
+
+    // Admin's own devices for push notifications (tokens). Admin only.
+    match /adminPush/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if approved() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && (request.resource.data.status == 'pending' || isAdmin());
+      // Users may edit their own profile, never their status.
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['nickname', 'avatarId', 'updatedAt', 'displayName']));
+      allow delete: if isAdmin();
+    }
+
+    match /races/{raceId} {
+      function race() { return get(/databases/$(db)/documents/races/$(raceId)).data; }
+      function entered() {
+        return exists(/databases/$(db)/documents/races/$(raceId)/entries/$(request.auth.uid));
+      }
+
+      allow read: if approved();
+      allow write: if isAdmin();
+
+      // Public goals (no weights!). Editable only before the start gun.
+      match /entries/{uid} {
+        allow read: if approved();
+        allow create, update: if isAdmin() || (approved() && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.time < race().startAt
+          && !('weightStart' in request.resource.data)
+          && !('weightTarget' in request.resource.data));
+        allow delete: if isAdmin() || (approved() && request.auth.uid == uid && request.time < race().startAt);
+      }
+
+      // Daily check-ins. Public: sessions, meters, weight progress as a % only.
+      // Allowed before the start too ("warm-up"): they show in the dashboard but scoring ignores them.
+      match /logs/{logId} {
+        allow read: if approved();
+        allow create: if approved() && entered()
+          && request.resource.data.uid == request.auth.uid
+          && logId == request.auth.uid + '_' + request.resource.data.day
+          && request.resource.data.createdAt == request.time
+          && !('weight' in request.resource.data)
+          && request.resource.data.dayAt <= request.time
+          && request.time < request.resource.data.dayAt + duration.value(48, 'h')
+          && request.time < race().endAt + duration.value(48, 'h');
+        allow update: if approved()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.day == resource.data.day
+          && request.resource.data.dayAt == resource.data.dayAt
+          && request.resource.data.createdAt == resource.data.createdAt
+          && !('weight' in request.resource.data)
+          && request.time < resource.data.dayAt + duration.value(48, 'h');
+        allow delete: if isAdmin();
+      }
+
+      // PRIVATE: start weight, target weight, weigh-ins. Owner + admin only.
+      match /private/{uid} {
+        allow read, write: if isAdmin() || (approved() && request.auth.uid == uid);
+      }
+    }
+  }
+}
