@@ -52,18 +52,21 @@ function Main({ profile, admin, uid }) {
   }, [tab, loaded, myEntry, status]);
   const pendingCount = (users || []).filter((u) => u.status === 'pending').length;
 
+  // Before the start, once you're ready on the blocks, the Blocks page leaves the tab bar
+  // (it's reachable from Me). From the start gun the same tab comes back as the Pool.
+  const blocksInMe = status === 'lobby' && !!myEntry?.ready;
   const tabs = [
-    { id: 'race', icon: status === 'lobby' ? 'flag' : 'waves', label: status === 'lobby' ? t('app.blocks') : t('app.pool') },
+    ...(blocksInMe ? [] : [{ id: 'race', icon: status === 'lobby' ? 'flag' : 'waves', label: status === 'lobby' ? t('app.blocks') : t('app.pool') }]),
     ...(race ? [{ id: 'checkin', icon: 'plus', label: t('app.checkin') }, { id: 'stats', icon: 'chart', label: t('app.stats') }] : []),
     { id: 'me', icon: 'user', label: t('app.me') },
     ...(admin ? [{ id: 'admin', icon: 'shield', label: t('app.admin'), badge: pendingCount }] : []),
   ];
-  const current = tabs.some((x) => x.id === tab) ? tab : 'race';
+  const current = tabs.some((x) => x.id === tab) || tab === 'race' ? tab : tabs[0].id;
 
   let body;
   if (!loaded || !tab) body = <div className="loader" />;
   else if (current === 'admin') body = <Admin users={users} races={races} />;
-  else if (current === 'me') body = <Me profile={profile} races={races} race={race} setRaceId={setRaceId} />;
+  else if (current === 'me') body = <Me profile={profile} races={races} race={race} setRaceId={setRaceId} onBlocks={blocksInMe ? () => setTab('race') : null} />;
   else if (!race) body = <div className="card center"><div className="big-ico"><Icon name="waves" size={40} /></div><h2>{t('app.noRaceT')}</h2><p>{t('app.noRaceX')}</p></div>;
   else if (current === 'checkin') body = <Checkin race={race} uid={uid} entry={myEntry} logs={logs} />;
   else if (current === 'stats') body = <><Dashboard race={race} uid={uid} entry={myEntry} logs={logs} />{status !== 'lobby' && <GoalsForm race={race} uid={uid} entry={myEntry} locked />}</>;
@@ -82,7 +85,7 @@ function Main({ profile, admin, uid }) {
       {body}
       <nav className="tabs">
         {tabs.map((x) => (
-          <button key={x.id} className={current === x.id ? 'on' : ''} onClick={() => setTab(x.id)}>
+          <button key={x.id} className={current === x.id || (x.id === 'me' && blocksInMe && current === 'race') ? 'on' : ''} onClick={() => setTab(x.id)}>
             <span className="tab-icon"><Icon name={x.icon} size={22} />{x.badge ? <i className="badge">{x.badge}</i> : null}</span>{x.label}
           </button>
         ))}
@@ -91,7 +94,7 @@ function Main({ profile, admin, uid }) {
   );
 }
 
-function Me({ profile, races, race, setRaceId }) {
+function Me({ profile, races, race, setRaceId, onBlocks }) {
   const t = useT();
   const install = useInstall();
   const [editing, setEditing] = useState(false);
@@ -103,6 +106,13 @@ function Me({ profile, races, race, setRaceId }) {
           <h2>{profile.nickname}</h2>
           <p className="small muted">{profile.email}</p>
           <button className="btn btn-ghost" onClick={() => setEditing(true)}>{t('app.changeRat')}</button>
+        </div>
+      )}
+      {onBlocks && (
+        <div className="card">
+          <h2 className="card-h"><Icon name="flag" /> {t('app.blocksT')}</h2>
+          <p className="small">{t('app.blocksX')}</p>
+          <button className="btn btn-ghost full" onClick={onBlocks}><Icon name="target" size={16} /> {t('app.blocksGo')}</button>
         </div>
       )}
       <div className="card row-between">

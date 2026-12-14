@@ -169,6 +169,7 @@ const D = {
     'in.desk': 'Open this page on your phone to install it there: that’s where the daily check-in happens.',
     'in.show': 'Show me how',
     // app
+    'app.blocksT': 'Goals & starting blocks', 'app.blocksX': 'You’re ready on the blocks. Review or change your goals until the start gun, and see who else is in.', 'app.blocksGo': 'Open goals and blocks',
     'app.blocks': 'Blocks', 'app.pool': 'Pool', 'app.checkin': 'Check-in', 'app.stats': 'My stats', 'app.me': 'Me', 'app.admin': 'Admin',
     'app.noRaceT': 'No race scheduled', 'app.noRaceX': 'The pool is quiet. The admin will open the next race soon.',
     'app.nudge': 'You haven’t checked in today. Log it now and keep the bonus.',
@@ -294,6 +295,7 @@ const D = {
     'in.and2': () => <>Tocca <b>Installa app</b> o <b>Aggiungi a schermata Home</b> e conferma.</>,
     'in.desk': 'Apri questa pagina dal telefono per installarla lì: è lì che si fa il check-in quotidiano.',
     'in.show': 'Mostrami come',
+    'app.blocksT': 'Obiettivi e blocchi di partenza', 'app.blocksX': 'Sei sui blocchi di partenza. Fino al via puoi rivedere o cambiare i tuoi obiettivi e vedere chi altro c’è.', 'app.blocksGo': 'Apri obiettivi e blocchi',
     'app.blocks': 'Blocchi', 'app.pool': 'Vasca', 'app.checkin': 'Check-in', 'app.stats': 'I miei dati', 'app.me': 'Io', 'app.admin': 'Admin',
     'app.noRaceT': 'Nessuna gara in programma', 'app.noRaceX': 'La piscina è tranquilla. L’admin aprirà presto la prossima gara.',
     'app.nudge': 'Non hai ancora fatto il check-in oggi. Registralo ora e tieni il bonus.',
