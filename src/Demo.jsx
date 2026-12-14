@@ -1,5 +1,9 @@
-// Dev-only preview with fake data (http://localhost:5173/?demo or ?demo=lobby). Never shipped in a build.
+// Preview with fake data: ?demo, ?demo=stats, ?demo=warm, ?demo=lobby.
+// Open to anyone in development; in production only the admin can open it (see App.jsx).
+import { useState } from 'react';
 import { addDays, today } from './dates';
+import { useT } from './i18n';
+import Icon from './components/Icon';
 import { AVATARS } from './components/Avatar';
 import Track from './components/Track';
 import { Participants } from './components/Lobby';
@@ -8,8 +12,12 @@ import Dashboard from './components/Dashboard';
 import Checkin from './components/Checkin';
 
 const names = ['Turbo', 'Bea', 'Gigi', 'Marco', 'Lulu', 'Zed', 'Pippo'];
+const MODES = [['', 'waves', 'app.pool'], ['stats', 'chart', 'app.stats'], ['warm', 'flame', 'ci.warmT'], ['lobby', 'flag', 'app.blocks']];
+
 export default function Demo() {
-  const mode = new URLSearchParams(location.search).get('demo');
+  const t = useT();
+  const [mode, setModeState] = useState(new URLSearchParams(location.search).get('demo') || '');
+  const setMode = (m) => { setModeState(m); history.replaceState(null, '', m ? `?demo=${m}` : '?demo'); scrollTo(0, 0); };
   const warm = mode === 'warm';
   const lobby = mode === 'lobby' || warm;
   const start = lobby ? addDays(today(), 5) : addDays(today(), -50);
@@ -34,7 +42,11 @@ export default function Demo() {
   }
   return (
     <div className="page">
-      <div className="topbar"><Logo /><span className="small muted">demo data</span></div>
+      <div className="topbar"><Logo /><a className="btn btn-small btn-ghost" href="/"><Icon name="x" size={14} /> {t('a.prevExit')}</a></div>
+      <p className="preview-note"><Icon name="eye" size={14} /> {t('a.prevNote')}</p>
+      <div className="seg preview-seg">{MODES.map(([m, ic, k]) => (
+        <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}><Icon name={ic} size={15} /> {t(k)}</button>
+      ))}</div>
       {warm ? <><Checkin race={race} uid="u0" entry={entries[0]} logs={logs} /><Dashboard race={race} uid="u0" entry={entries[0]} logs={logs} demoPriv={{ weightStart: 84, weightTarget: 78, weights: { [addDays(today(), -10)]: 84.2, [addDays(today(), -3)]: 83.6 } }} /></> : mode === 'stats' ? <Dashboard race={race} uid="u0" entry={entries[0]} logs={logs} demoPriv={{ weightStart: 84, weightTarget: 78, weights: Object.fromEntries([0, 7, 14, 21, 28, 35, 42, 49].map((d, k) => [addDays(start, d), +(84 - k * 0.6 + (k % 2) * 0.3).toFixed(1)])) }} /> : lobby ? <Participants race={race} users={users} entries={entries} /> : <Track race={race} uid="u0" users={users} entries={entries} logs={logs} />}
     </div>
   );

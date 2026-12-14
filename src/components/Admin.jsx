@@ -17,8 +17,9 @@ function PushCard() {
   useEffect(() => { check(); }, []);
   const act = async (fn) => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message === 'denied' ? t('a.pushDenied') : String(e.message || e)); } setBusy(false); check(); };
   return (
-    <div className="card">
-      <h2 className="card-h"><Icon name="bell" /> {t('a.pushT')}</h2>
+    <details className="card fold">
+      <summary className="card-h"><Icon name="bell" /> {t('a.pushT')}
+        <span className={`fold-state ${state === 'on' ? 'ok' : ''}`}>{state === 'on' ? t('a.pushOnShort') : t('a.pushOffShort')}</span></summary>
       <p className="small">{t('a.pushX')}</p>
       {state === 'unsupported' && <p className="small warn">{t('a.pushNo')}</p>}
       {state === 'denied' && <p className="small warn">{t('a.pushDenied')}</p>}
@@ -27,7 +28,7 @@ function PushCard() {
             <button className="btn btn-ghost full" disabled={busy} onClick={() => act(disablePush)}>{t('a.pushOff')}</button></>
         : (state === 'default' || state === 'granted') && <button className="btn btn-primary" disabled={busy} onClick={() => act(enablePush)}><Icon name="bell" size={16} /> {t('a.pushEnable')}</button>}
       {err && <p className="error small">{err}</p>}
-    </div>
+    </details>
   );
 }
 
@@ -40,7 +41,6 @@ export default function Admin({ users, races }) {
 
   return (
     <>
-      <PushCard />
       <div className="card">
         <h2 className="card-h"><Icon name="clock" /> {t('a.queue')} <span className="pill">{pending.length}</span></h2>
         {pending.length === 0 && <p className="muted">{t('a.empty')}</p>}
@@ -83,6 +83,12 @@ export default function Admin({ users, races }) {
           </div>
         ))}
       </div>
+      <div className="card">
+        <h2 className="card-h"><Icon name="eye" /> {t('a.prevT')}</h2>
+        <p className="small">{t('a.prevX')}</p>
+        <a className="btn btn-ghost full" href="/?demo"><Icon name="play" size={16} /> {t('a.prevGo')}</a>
+      </div>
+      <PushCard />
     </>
   );
 }

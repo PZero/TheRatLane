@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { isAdminUser, logOut, useCollection, useRaces, useSession } from './data';
 import { fmtDay, raceStatus, today } from './dates';
 import { LangSwitch, useT } from './i18n';
@@ -15,6 +15,9 @@ import Dashboard from './components/Dashboard';
 import { useInstall } from './components/InstallPrompt';
 import { refreshPush } from './push';
 
+// Admin-only preview of a race in progress, with fake data (loaded only when opened).
+const Demo = lazy(() => import('./Demo'));
+
 export default function App() {
   const { loading, user, profile } = useSession();
   if (loading) return <div className="center-screen"><Logo big /><div className="loader" /></div>;
@@ -22,6 +25,7 @@ export default function App() {
   const admin = isAdminUser(user);
   if (!profile || (profile.status !== 'approved' && !admin)) return <Waiting profile={profile || { email: user.email, status: 'pending' }} />;
   if (!profile.avatarId || !profile.nickname) return <Onboarding profile={profile} />;
+  if (admin && new URLSearchParams(location.search).has('demo')) return <Suspense fallback={<div className="loader" />}><Demo /></Suspense>;
   return <Main profile={profile} admin={admin} uid={user.uid} />;
 }
 
